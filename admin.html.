@@ -1,0 +1,336 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUMANITÉ — Administration</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--red:#a34f3d;--dark:#24241f;--cream:#f7f6f2;--muted:#77716b;--line:#e6e1d9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--dark);font-family:'DM Sans',sans-serif}
+header{padding:22px 7%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.logo{font:700 27px 'Playfair Display',serif;color:var(--dark);text-decoration:none}
+.logo span{color:var(--red)}
+main{max-width:900px;margin:55px auto;padding:0 22px}
+h1,h2,h3{font-family:'Playfair Display',serif;font-weight:500}
+h1{font-size:clamp(36px,6vw,54px);margin:10px 0}
+.eyebrow{font-size:11px;letter-spacing:2px;font-weight:700;color:var(--red)}
+.muted{color:var(--muted)}
+.panel{background:white;border:1px solid var(--line);padding:26px;margin-top:24px}
+label{display:block;font-size:13px;font-weight:600;margin:17px 0 7px}
+input,textarea{width:100%;padding:13px;border:1px solid var(--line);background:white;font:inherit;color:var(--dark)}
+textarea{min-height:150px;resize:vertical}
+button{background:var(--red);color:white;border:0;padding:13px 19px;font:700 12px 'DM Sans';letter-spacing:1px;cursor:pointer;margin-top:15px}
+button.dark{background:var(--dark)}
+button.light{background:transparent;color:var(--red);border:1px solid var(--red)}
+button.danger{background:#7d3028}
+.hidden{display:none!important}
+#message,#loginMessage{font-size:13px;color:var(--red);margin-top:15px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.article{padding:18px 0;border-top:1px solid var(--line)}
+.article h3{margin:0 0 5px;font-size:21px}
+.article p{font-size:13px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{margin:0;padding:9px 12px}
+.check{display:flex;align-items:center;gap:10px}
+.check input{width:auto}
+footer{text-align:center;padding:35px;color:var(--muted);font-size:12px}
+@media(max-width:600px){main{margin:35px auto}.panel{padding:19px}}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="index.html">HUMANITÉ<span>.</span></a>
+<span class="eyebrow">ADMINISTRATION</span>
+</header>
+
+<main>
+<section id="login">
+<p class="eyebrow">PRIVATE AREA</p>
+<h1>Welcome back.</h1>
+<p class="muted">Sign in to manage HUMANITÉ.</p>
+<div class="panel">
+<form id="loginForm">
+<label for="email">Email address</label>
+<input id="email" type="email" autocomplete="username" required>
+<label for="password">Password</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button type="submit">SIGN IN</button>
+</form>
+<p id="loginMessage" role="status"></p>
+</div>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="topline">
+<div><p class="eyebrow">PRIVATE AREA</p><h1>Manage your articles.</h1></div>
+<button id="logout" class="light">SIGN OUT</button>
+</div>
+
+<div class="panel">
+<h2 id="formTitle">Create a new article</h2>
+<form id="articleForm">
+<input id="articleId" type="hidden">
+<label for="title">Title</label>
+<input id="title" required>
+<label for="slug">URL slug</label>
+<input id="slug" required>
+<label for="excerpt">Short introduction</label>
+<textarea id="excerpt" rows="3"></textarea>
+<label for="content">Article content</label>
+<textarea id="content" required></textarea>
+<label for="category">Category</label>
+<input id="category" placeholder="Human Rights">
+<label for="image">Article image</label>
+<input id="image" type="file" accept="image/*">
+<label class="check"><input id="published" type="checkbox"> Publish this article</label>
+<button type="submit" id="saveButton">SAVE ARTICLE</button>
+<button type="button" id="cancelEdit" class="light hidden">CANCEL EDITING</button>
+</form>
+<p id="message" role="status"></p>
+</div>
+
+<div class="panel">
+<div class="topline"><h2>Your articles</h2><button id="refresh" class="light">REFRESH</button></div>
+<div id="articlesList"><p class="muted">Loading articles...</p></div>
+</div>
+</section>
+</main>
+<footer>HUMANITÉ — Information. Awareness. Dignity.</footer>
+
+<script>
+const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL_HERE";
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+let currentUser = null;
+
+function message(text, target="message") {
+  $(target).textContent = text;
+}
+
+function showDashboard(show) {
+  $("login").classList.toggle("hidden", show);
+  $("dashboard").classList.toggle("hidden", !show);
+}
+
+async function checkAdmin() {
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) {
+    currentUser = null;
+    showDashboard(false);
+    return;
+  }
+
+  const { data, error } = await client
+    .from("admins")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error || !data) {
+    await client.auth.signOut();
+    showDashboard(false);
+    message("Access denied. This account is not an administrator.", "loginMessage");
+    return;
+  }
+
+  currentUser = user;
+  showDashboard(true);
+  await loadArticles();
+}
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  message("Signing in...", "loginMessage");
+
+  const { error } = await client.auth.signInWithPassword({
+    email: $("email").value.trim(),
+    password: $("password").value
+  });
+
+  if (error) {
+    message(error.message, "loginMessage");
+    return;
+  }
+
+  await checkAdmin();
+});
+
+$("logout").addEventListener("click", async () => {
+  await client.auth.signOut();
+  showDashboard(false);
+});
+
+function resetForm() {
+  $("articleForm").reset();
+  $("articleId").value = "";
+  $("formTitle").textContent = "Create a new article";
+  $("saveButton").textContent = "SAVE ARTICLE";
+  $("cancelEdit").classList.add("hidden");
+}
+
+$("cancelEdit").addEventListener("click", resetForm);
+
+$("articleForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+
+  const id = $("articleId").value;
+  const title = $("title").value.trim();
+  const slug = $("slug").value.trim();
+  const excerpt = $("excerpt").value.trim();
+  const content = $("content").value.trim();
+  const category = $("category").value.trim();
+  const published = $("published").checked;
+  const file = $("image").files[0];
+
+  if (!title || !slug || !content) {
+    message("Please complete the required fields.");
+    return;
+  }
+
+  $("saveButton").disabled = true;
+  message("Saving article...");
+
+  try {
+    let image_url = null;
+
+    if (file) {
+      if (!file.type.startsWith("image/")) throw new Error("Please choose an image file.");
+      if (file.size > 5 * 1024 * 1024) throw new Error("Images must be smaller than 5 MB.");
+
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+      const path = currentUser.id + "/" + Date.now() + "-" + safeName;
+
+      const { error: uploadError } = await client.storage
+        .from("article-images")
+        .upload(path, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data } = client.storage.from("article-images").getPublicUrl(path);
+      image_url = data.publicUrl;
+    }
+
+    const article = { title, slug, excerpt, content, category, published };
+
+    if (image_url) article.image_url = image_url;
+
+    let result;
+    if (id) {
+      result = await client.from("articles").update(article).eq("id", id);
+    } else {
+      result = await client.from("articles").insert(article);
+    }
+
+    if (result.error) throw result.error;
+
+    message("Article saved successfully.");
+    resetForm();
+    await loadArticles();
+  } catch (error) {
+    message(error.message || "Something went wrong.");
+  } finally {
+    $("saveButton").disabled = false;
+  }
+});
+
+async function loadArticles() {
+  const list = $("articlesList");
+  list.textContent = "Loading...";
+
+  const { data, error } = await client
+    .from("articles")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = error.message;
+    return;
+  }
+
+  list.replaceChildren();
+
+  if (!data.length) {
+    list.textContent = "No articles yet.";
+    return;
+  }
+
+  data.forEach(article => {
+    const item = document.createElement("div");
+    item.className = "article";
+
+    const heading = document.createElement("h3");
+    heading.textContent = article.title;
+
+    const info = document.createElement("p");
+    info.textContent = (article.category || "Uncategorised") +
+      " · " + (article.published ? "Published" : "Draft");
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const edit = document.createElement("button");
+    edit.className = "dark";
+    edit.textContent = "EDIT";
+    edit.addEventListener("click", () => editArticle(article));
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "DELETE";
+    remove.addEventListener("click", () => deleteArticle(article.id));
+
+    actions.append(edit, remove);
+    item.append(heading, info, actions);
+    list.append(item);
+  });
+}
+
+function editArticle(article) {
+  $("articleId").value = article.id;
+  $("title").value = article.title || "";
+  $("slug").value = article.slug || "";
+  $("excerpt").value = article.excerpt || "";
+  $("content").value = article.content || "";
+  $("category").value = article.category || "";
+  $("published").checked = !!article.published;
+  $("formTitle").textContent = "Edit article";
+  $("saveButton").textContent = "UPDATE ARTICLE";
+  $("cancelEdit").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function deleteArticle(id) {
+  if (!confirm("Are you sure you want to delete this article?")) return;
+
+  const { error } = await client.from("articles").delete().eq("id", id);
+
+  if (error) {
+    message(error.message);
+    return;
+  }
+
+  message("Article deleted.");
+  await loadArticles();
+}
+
+$("refresh").addEventListener("click", loadArticles);
+
+if (
+  SUPABASE_URL.includes("https://vhfwootbjukrezgjeuzt.supabase.co/rest/v1/") ||
+  SUPABASE_KEY.includes("
+sb_publishable_O0f5k75-1lLZLHlb0wBAnw_Gz4JHlcO ")
+) {
+  message("Please configure your Supabase project URL and publishable key.", "loginMessage");
+} else {
+  checkAdmin();
+}
+</script>
+</body>
+</html>
