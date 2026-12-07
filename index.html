@@ -70,7 +70,7 @@ async function loadArticles() {
 
   const { data, error } = await supabaseClient
     .from("articles")
-    .select("title, slug, excerpt, category")
+    .select("title, slug, excerpt, category, image_url")
     .eq("published", true)
     .order("created_at", { ascending: false });
 
@@ -86,12 +86,19 @@ async function loadArticles() {
   }
 
   container.innerHTML = data.map(article => `
-    <article class="article">
-      <span>${article.category || "HUMAN RIGHTS"}</span>
-      <h3>${escapeHTML(article.title)}</h3>
-      <p>${escapeHTML(article.excerpt || "")}</p>
-    </article>
-  `).join("");
+  <article class="article">
+    ${article.image_url ? `
+      <img
+        src="${escapeHTML(article.image_url)}"
+        alt="${escapeHTML(article.title)}"
+        style="width:100%; height:auto; display:block; margin-bottom:20px;"
+      >
+    ` : ""}
+    <span>${escapeHTML(article.category || "HUMAN RIGHTS")}</span>
+    <h3>${escapeHTML(article.title)}</h3>
+    <p>${escapeHTML(article.excerpt || "")}</p>
+  </article>
+`).join("");
 }
 
 function escapeHTML(value) {
