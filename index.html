@@ -54,6 +54,57 @@
   <p>Information. Awareness. Dignity.</p>
   <small>© 2026 HUMANITÉ — Independent project.</small>
 </footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<script>
+const SUPABASE_URL = "https://vhfwootbjukrezgjeuzt.supabase.co";
+const SUPABASE_KEY = "sb_publishable_O0f5k75-1lLZLHlb0wBAnw_Gz4JHlcO";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function loadArticles() {
+  const container = document.getElementById("published-articles");
+
+  const { data, error } = await supabaseClient
+    .from("articles")
+    .select("title, slug, excerpt, category")
+    .eq("published", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    container.textContent = "Articles are temporarily unavailable.";
+    console.error(error);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.textContent = "New articles coming soon.";
+    return;
+  }
+
+  container.innerHTML = data.map(article => `
+    <article class="article">
+      <span>${article.category || "HUMAN RIGHTS"}</span>
+      <h3>${escapeHTML(article.title)}</h3>
+      <p>${escapeHTML(article.excerpt || "")}</p>
+    </article>
+  `).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+loadArticles();
+</script>
 </body>
 </html>
