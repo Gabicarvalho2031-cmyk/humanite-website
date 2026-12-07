@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,7 +28,7 @@ button.dark{background:var(--dark)}
 button.light{background:transparent;color:var(--red);border:1px solid var(--red)}
 button.danger{background:#7d3028}
 .hidden{display:none!important}
-#message,#loginMessage{font-size:13px;color:var(--red);margin-top:15px}
+#message,#loginMessage,#settingsMessage{font-size:13px;color:var(--red);margin-top:15px}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
 .article{padding:18px 0;border-top:1px solid var(--line)}
 .article h3{margin:0 0 5px;font-size:21px}
@@ -65,8 +66,30 @@ footer{text-align:center;padding:35px;color:var(--muted);font-size:12px}
 
 <section id="dashboard" class="hidden">
 <div class="topline">
-<div><p class="eyebrow">PRIVATE AREA</p><h1>Manage your articles.</h1></div>
+<div><p class="eyebrow">PRIVATE AREA</p><h1>Manage HUMANITÉ.</h1></div>
 <button id="logout" class="light">SIGN OUT</button>
+</div>
+
+<div class="panel">
+<h2>Homepage Settings</h2>
+<p class="muted">Edit the text displayed on your homepage.</p>
+
+<form id="settingsForm">
+<label for="heroHeadline">Main headline</label>
+<input id="heroHeadline" required>
+
+<label for="heroIntro">Introduction text</label>
+<textarea id="heroIntro" rows="3"></textarea>
+
+<label for="missionHeadline">Mission headline</label>
+<input id="missionHeadline" required>
+
+<label for="missionDescription">Mission description</label>
+<textarea id="missionDescription" rows="4"></textarea>
+
+<button type="submit" id="saveSettings">SAVE HOMEPAGE SETTINGS</button>
+</form>
+<p id="settingsMessage" role="status"></p>
 </div>
 
 <div class="panel">
@@ -105,7 +128,6 @@ const SUPABASE_URL = "https://vhfwootbjukrezgjeuzt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_O0f5k75-1lLZLHlb0wBAnw_Gz4JHlcO";
 
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
 const $ = id => document.getElementById(id);
 let currentUser = null;
 
@@ -141,6 +163,7 @@ async function checkAdmin() {
 
   currentUser = user;
   showDashboard(true);
+  await loadSettings();
   await loadArticles();
 }
 
@@ -163,7 +186,71 @@ $("loginForm").addEventListener("submit", async event => {
 
 $("logout").addEventListener("click", async () => {
   await client.auth.signOut();
+  currentUser = null;
   showDashboard(false);
+});
+
+const defaultSettings = {
+  hero_headline: "Human dignity is non-negotiable.",
+  hero_intro: "A space dedicated to information, awareness and the protection of human rights.",
+  mission_headline: "Knowing our rights is the first step towards defending them.",
+  mission_description: "Human rights belong to everyone, regardless of their origin, identity, religion or circumstances."
+};
+
+async function loadSettings() {
+  message("Loading homepage settings...", "settingsMessage");
+
+  const { data, error } = await client
+    .from("site_settings")
+    .select("setting_key, setting_value");
+
+  if (error) {
+    message("Could not load settings: " + error.message, "settingsMessage");
+    return;
+  }
+
+  const settings = { ...defaultSettings };
+
+  (data || []).forEach(item => {
+    settings[item.setting_key] = item.setting_value;
+  });
+
+  $("heroHeadline").value = settings.hero_headline;
+  $("heroIntro").value = settings.hero_intro;
+  $("missionHeadline").value = settings.mission_headline;
+  $("missionDescription").value = settings.mission_description;
+
+  message("Homepage settings loaded.", "settingsMessage");
+}
+
+$("settingsForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+
+  const settings = [
+    { setting_key: "hero_headline", setting_value: $("heroHeadline").value.trim() },
+    { setting_key: "hero_intro", setting_value: $("heroIntro").value.trim() },
+    { setting_key: "mission_headline", setting_value: $("missionHeadline").value.trim() },
+    { setting_key: "mission_description", setting_value: $("missionDescription").value.trim() }
+  ];
+
+  const button = $("saveSettings");
+  button.disabled = true;
+  message("Saving homepage settings...", "settingsMessage");
+
+  try {
+    const { error } = await client
+      .from("site_settings")
+      .upsert(settings, { onConflict: "setting_key" });
+
+    if (error) throw error;
+
+    message("Homepage settings saved successfully.", "settingsMessage");
+  } catch (error) {
+    message("Could not save settings: " + error.message, "settingsMessage");
+  } finally {
+    button.disabled = false;
+  }
 });
 
 function resetForm() {
@@ -218,7 +305,6 @@ $("articleForm").addEventListener("submit", async event => {
     }
 
     const article = { title, slug, excerpt, content, category, published };
-
     if (image_url) article.image_url = image_url;
 
     let result;
