@@ -21,22 +21,22 @@
 <main>
   <section class="hero">
     <p class="eyebrow">RIGHTS · FREEDOM · DIGNITY</p>
-    <h1>Human dignity is non-negotiable.</h1>
-    <p class="intro">
-      A space dedicated to information, awareness
-      and the protection of human rights.
-    </p>
+    <h1 id="hero-headline">Human dignity is non-negotiable.</h1>
+    <p class="intro" id="hero-intro">
+  A space dedicated to information, awareness
+  and the protection of human rights.
+</p>
     <a href="#articles" class="button">EXPLORE ARTICLES ↗</a>
   </section>
 
   <section class="manifesto" id="about">
     <p class="eyebrow">OUR MISSION</p>
-    <h2>Knowing our rights is the first step towards defending them.</h2>
-    <p>
-      Human rights belong to everyone,
-      regardless of their origin, identity,
-      religion or circumstances.
-    </p>
+    <h2 id="mission-headline">Knowing our rights is the first step towards defending them.</h2>
+<p id="mission-description">
+  Human rights belong to everyone,
+  regardless of their origin, identity,
+  religion or circumstances.
+</p>
   </section>
 
   <section class="articles" id="articles">
@@ -116,6 +116,42 @@ function escapeHTML(value) {
 }
 
 loadArticles();
+</script>
+  <script>
+(async function loadHomepageSettings() {
+  const settingsClient = window.supabase.createClient(
+    "https://vhfwootbjukrezgjeuzt.supabase.co",
+    "sb_publishable_O0f5k75-1lLZLHlb0wBAnw_Gz4JHlcO"
+  );
+
+  const { data, error } = await settingsClient
+    .from("site_settings")
+    .select("setting_key, setting_value");
+
+  if (error) {
+    console.error("Could not load homepage settings:", error);
+    return;
+  }
+
+  const settings = {};
+  (data || []).forEach(item => {
+    settings[item.setting_key] = item.setting_value;
+  });
+
+  const fields = {
+    "hero-headline": "hero_headline",
+    "hero-intro": "hero_intro",
+    "mission-headline": "mission_headline",
+    "mission-description": "mission_description"
+  };
+
+  Object.entries(fields).forEach(([elementId, settingKey]) => {
+    const element = document.getElementById(elementId);
+    if (element && settings[settingKey]) {
+      element.textContent = settings[settingKey];
+    }
+  });
+})();
 </script>
 </body>
 </html>
