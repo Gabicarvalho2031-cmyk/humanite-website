@@ -91,7 +91,19 @@ footer{text-align:center;padding:35px;color:var(--muted);font-size:12px}
 </form>
 <p id="settingsMessage" role="status"></p>
 </div>
+<div class="panel">
+  <h2>Manage Categories</h2>
+  <p class="muted">Add and manage your article categories.</p>
 
+  <form id="categoryForm">
+    <label for="categoryName">New category</label>
+    <input id="categoryName" placeholder="Human Rights" required>
+    <button type="submit">ADD CATEGORY</button>
+  </form>
+
+  <div id="categoriesList"></div>
+  <p id="categoryMessage" role="status"></p>
+</div>
 <div class="panel">
 <h2 id="formTitle">Create a new article</h2>
 <form id="articleForm">
@@ -164,7 +176,8 @@ async function checkAdmin() {
   currentUser = user;
   showDashboard(true);
   await loadSettings();
-  await loadArticles();
+await loadCategories();
+await loadArticles();
 }
 
 $("loginForm").addEventListener("submit", async event => {
@@ -404,7 +417,109 @@ async function deleteArticle(id) {
   message("Article deleted.");
   await loadArticles();
 }
+async function loadCategories() {
+  const list = $("categoriesList");
+  list.textContent = "Loading categories...";
 
+  const { data, error } = await client
+    .from("categories")
+    .select("*")
+    .order("name");
+
+  if (error) {
+    list.textContent = error.message;
+    return;
+  }
+
+  list.replaceChildren();
+
+  if (!data.length) {
+    list.textContent = "No categories yet.";
+    return;
+  }
+
+  data.forEach(category => {
+    const item = document.createElement("div");
+    item.className = "article";
+
+    const name = document.createElement("strong");
+    name.textContent = category.name;
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const rename = document.createElement("button");
+    rename.className = "dark";
+    rename.textContent = "RENAME";
+    rename.addEventListener("click", async () => {
+      const newName = prompt("Enter the new category name:", category.name);
+      if (!newName || !newName.trim()) return;
+
+      const cleanName = newName.trim();
+
+      const { error: updateError } = await client
+        .from("categories")
+        .update({ name: cleanName })
+        .eq("id", category.id);
+
+      if (updateError) {
+        message(updateError.message, "categoryMessage");
+        return;
+      }
+
+      await client.from("articles")
+        .update({ category: cleanName })
+        .eq("category", category.name);
+
+      message("Category renamed.", "categoryMessage");
+      await loadCategories();
+    });
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "DELETE";
+    remove.addEventListener("click", async () => {
+      if (!confirm("Delete this category?")) return;
+
+      const { error: deleteError } = await client
+        .from("categories")
+        .delete()
+        .eq("id", category.id);
+
+      if (deleteError) {
+        message(deleteError.message, "categoryMessage");
+        return;
+      }
+
+      message("Category deleted.", "categoryMessage");
+      await loadCategories();
+    });
+
+    actions.append(rename, remove);
+    item.append(name, actions);
+    list.append(item);
+  });
+}
+
+$("categoryForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const name = $("categoryName").value.trim();
+  if (!name) return;
+
+  const { error } = await client
+    .from("categories")
+    .insert({ name });
+
+  if (error) {
+    message(error.message, "categoryMessage");
+    return;
+  }
+
+  $("categoryForm").reset();
+  message("Category added successfully.", "categoryMessage");
+  await loadCategories();
+});
 $("refresh").addEventListener("click", loadArticles);
 checkAdmin();
 </script>
