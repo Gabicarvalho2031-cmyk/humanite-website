@@ -93,12 +93,16 @@ footer{text-align:center;padding:35px;color:var(--muted);font-size:12px}
 <label for="aboutDescription">About description</label>
 <textarea id="aboutDescription" rows="4"></textarea>
 
-<label for="rightsLabel">Human Rights section label</label>
-<input id="rightsLabel">
-
 <label for="rightsHeadline">Human Rights headline</label>
 <input id="rightsHeadline">
 
+<label for="footerDescription">Footer description</label>
+<input id="footerDescription">
+
+<label for="footerCopyright">Footer copyright</label>
+<input id="footerCopyright">
+
+<button type="submit" id="saveSettings">SAVE HOMEPAGE SETTINGS</button>
 <button type="submit" id="saveSettings">SAVE HOMEPAGE SETTINGS</button>
 </form>
 <p id="settingsMessage" role="status"></p>
@@ -225,7 +229,9 @@ const defaultSettings = {
   about_headline: "",
   about_description: "",
   rights_label: "KNOWLEDGE & INFORMATION",
-  rights_headline: "Start by understanding."
+  rights_headline: "Start by understanding.",
+  footer_description: "Information. Awareness. Dignity.",
+  footer_copyright: "© 2026 HUMANITÉ — Independent project."
 };
 async function loadSettings() {
   message("Loading homepage settings...", "settingsMessage");
