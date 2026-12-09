@@ -223,7 +223,9 @@ const defaultSettings = {
   mission_headline: "Knowing our rights is the first step towards defending them.",
   mission_description: "Human rights belong to everyone, regardless of their origin, identity, religion or circumstances.",
   about_headline: "",
-  about_description: ""
+  about_description: "",
+  rights_label: "KNOWLEDGE & INFORMATION",
+  rights_headline: "Start by understanding."
 };
 async function loadSettings() {
   message("Loading homepage settings...", "settingsMessage");
@@ -249,7 +251,8 @@ $("missionHeadline").value = settings.mission_headline;
 $("missionDescription").value = settings.mission_description;
 $("aboutHeadline").value = settings.about_headline;
 $("aboutDescription").value = settings.about_description;
-
+$("rightsLabel").value = settings.rights_label;
+$("rightsHeadline").value = settings.rights_headline;
   message("Homepage settings loaded.", "settingsMessage");
 }
 
@@ -257,13 +260,15 @@ $("settingsForm").addEventListener("submit", async event => {
   event.preventDefault();
   if (!currentUser) return;
 
-  const settings = [
+ const settings = [
   { setting_key: "hero_headline", setting_value: $("heroHeadline").value.trim() },
   { setting_key: "hero_intro", setting_value: $("heroIntro").value.trim() },
   { setting_key: "mission_headline", setting_value: $("missionHeadline").value.trim() },
   { setting_key: "mission_description", setting_value: $("missionDescription").value.trim() },
   { setting_key: "about_headline", setting_value: $("aboutHeadline").value.trim() },
-  { setting_key: "about_description", setting_value: $("aboutDescription").value.trim() }
+  { setting_key: "about_description", setting_value: $("aboutDescription").value.trim() },
+  { setting_key: "rights_label", setting_value: $("rightsLabel").value.trim() },
+  { setting_key: "rights_headline", setting_value: $("rightsHeadline").value.trim() }
 ];
   const button = $("saveSettings");
   button.disabled = true;
