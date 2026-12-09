@@ -87,6 +87,12 @@ footer{text-align:center;padding:35px;color:var(--muted);font-size:12px}
 <label for="missionDescription">Mission description</label>
 <textarea id="missionDescription" rows="4"></textarea>
 
+<label for="aboutHeadline">About headline</label>
+<input id="aboutHeadline">
+
+<label for="aboutDescription">About description</label>
+<textarea id="aboutDescription" rows="4"></textarea>
+
 <button type="submit" id="saveSettings">SAVE HOMEPAGE SETTINGS</button>
 </form>
 <p id="settingsMessage" role="status"></p>
@@ -209,9 +215,10 @@ const defaultSettings = {
   hero_headline: "Human dignity is non-negotiable.",
   hero_intro: "A space dedicated to information, awareness and the protection of human rights.",
   mission_headline: "Knowing our rights is the first step towards defending them.",
-  mission_description: "Human rights belong to everyone, regardless of their origin, identity, religion or circumstances."
+  mission_description: "Human rights belong to everyone, regardless of their origin, identity, religion or circumstances.",
+  about_headline: "",
+  about_description: ""
 };
-
 async function loadSettings() {
   message("Loading homepage settings...", "settingsMessage");
 
@@ -231,9 +238,11 @@ async function loadSettings() {
   });
 
   $("heroHeadline").value = settings.hero_headline;
-  $("heroIntro").value = settings.hero_intro;
-  $("missionHeadline").value = settings.mission_headline;
-  $("missionDescription").value = settings.mission_description;
+$("heroIntro").value = settings.hero_intro;
+$("missionHeadline").value = settings.mission_headline;
+$("missionDescription").value = settings.mission_description;
+$("aboutHeadline").value = settings.about_headline;
+$("aboutDescription").value = settings.about_description;
 
   message("Homepage settings loaded.", "settingsMessage");
 }
@@ -243,12 +252,13 @@ $("settingsForm").addEventListener("submit", async event => {
   if (!currentUser) return;
 
   const settings = [
-    { setting_key: "hero_headline", setting_value: $("heroHeadline").value.trim() },
-    { setting_key: "hero_intro", setting_value: $("heroIntro").value.trim() },
-    { setting_key: "mission_headline", setting_value: $("missionHeadline").value.trim() },
-    { setting_key: "mission_description", setting_value: $("missionDescription").value.trim() }
-  ];
-
+  { setting_key: "hero_headline", setting_value: $("heroHeadline").value.trim() },
+  { setting_key: "hero_intro", setting_value: $("heroIntro").value.trim() },
+  { setting_key: "mission_headline", setting_value: $("missionHeadline").value.trim() },
+  { setting_key: "mission_description", setting_value: $("missionDescription").value.trim() },
+  { setting_key: "about_headline", setting_value: $("aboutHeadline").value.trim() },
+  { setting_key: "about_description", setting_value: $("aboutDescription").value.trim() }
+];
   const button = $("saveSettings");
   button.disabled = true;
   message("Saving homepage settings...", "settingsMessage");
