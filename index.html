@@ -138,12 +138,14 @@ loadArticles();
     settings[item.setting_key] = item.setting_value;
   });
 
-  const fields = {
-    "hero-headline": "hero_headline",
-    "hero-intro": "hero_intro",
-    "mission-headline": "mission_headline",
-    "mission-description": "mission_description"
-  };
+ const fields = {
+  "hero-headline": "hero_headline",
+  "hero-intro": "hero_intro",
+  "mission-headline": "mission_headline",
+  "mission-description": "mission_description",
+  "about-headline": "about_headline",
+  "about-description": "about_description"
+};
 
   Object.entries(fields).forEach(([elementId, settingKey]) => {
     const element = document.getElementById(elementId);
